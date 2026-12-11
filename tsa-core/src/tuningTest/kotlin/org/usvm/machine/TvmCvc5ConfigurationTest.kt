@@ -32,6 +32,17 @@ class TvmCvc5ConfigurationTest {
     }
 
     @Test
+    fun `requires function values in live cvc5 configurations`() {
+        assertFailsWith<IllegalArgumentException> {
+            configuration(mapOf("assign-function-values" to "false"))
+        }
+        assertEquals(
+            mapOf("assign-function-values" to "true"),
+            configuration(mapOf("assign-function-values" to "true")).options,
+        )
+    }
+
+    @Test
     fun `rejects an unknown backend role`() {
         assertFailsWith<IllegalArgumentException> {
             TvmCvc5Configuration("sat-core", "test-space-v0", mapOf("bv-solver" to "bitblast"))

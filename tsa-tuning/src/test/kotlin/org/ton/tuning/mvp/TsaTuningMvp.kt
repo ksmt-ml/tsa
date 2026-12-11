@@ -47,6 +47,11 @@ fun main() {
     println("trial timeout  : ${config.trialTimeoutSeconds}s")
     println("seed           : ${config.seed}")
 
+    val workerPython = System.getProperty("tsa.mvp.workerPython")
+    val workerParameterSpace = System.getProperty("tsa.mvp.workerParameterSpace")
+    require((workerPython == null) == (workerParameterSpace == null)) {
+        "Set both workerPython and workerParameterSpace to use the external worker"
+    }
     val reference = referenceFor(config)
     writeDescriptor(config, reference)
 
@@ -75,9 +80,15 @@ fun main() {
     println("  duration       : ${formatSeconds(launch.duration)}")
 
     if (launch.status != TsaSolverProfileLaunchStatus.COMPLETED) {
+        check(workerPython == null) { "External-worker smoke capture failed: ${launch.failureMessage}" }
         println("  failure        : ${launch.failureType}: ${launch.failureMessage}")
         println()
         println("Capture did not complete, so there is nothing to tune.")
+        return
+    }
+
+    if (workerPython != null && workerParameterSpace != null) {
+        runWorkerSmoke(config, reference, workerPython, Path.of(workerParameterSpace))
         return
     }
 
@@ -150,7 +161,7 @@ private const val MAX_ID_LENGTH = 60
 
 private val json = Json { prettyPrint = true }
 
-private class MvpConfig(
+internal class MvpConfig(
     val contract: Path,
     val workDir: Path,
     val targetKind: TsaWorkloadTargetKind,
@@ -233,7 +244,7 @@ private fun profileDirectory(
     reference: TsaWorkloadReference,
 ): Path = config.workDir.resolve(reference.workloadId).resolve(reference.revision)
 
-private fun writeDescriptor(
+internal fun writeDescriptor(
     config: MvpConfig,
     reference: TsaWorkloadReference,
 ) {

@@ -13,6 +13,7 @@ import org.ton.tuning.TsaSolverProfileSink
 import org.usvm.machine.BocAnalyzer
 import org.usvm.machine.TvmContext.Companion.RECEIVE_EXTERNAL_ID
 import org.usvm.machine.TvmContext.Companion.RECEIVE_INTERNAL_ID
+import org.usvm.machine.TvmCvc5Configuration
 import org.usvm.machine.TvmCvc5SolverFactory
 import org.usvm.machine.TvmOptions
 import org.usvm.machine.TvmSolverProfileOptions
@@ -40,6 +41,7 @@ import kotlin.time.TimeSource
 class TsaSolverProfileLauncherImpl(
     private val catalog: TsaAnalysisWorkloadCatalog,
     private val profileStoreRoot: Path,
+    private val configuration: TvmCvc5Configuration? = null,
 ) : TsaSolverProfileLauncher {
     override fun launch(
         request: TsaSolverProfileLaunchRequest,
@@ -159,6 +161,7 @@ class TsaSolverProfileLauncherImpl(
                             profilesDirectory = profilesDirectory,
                             sink = collectingSink,
                             methodTimeout = methodTimeout,
+                            configuration = configuration,
                         ),
                 )
             }
@@ -209,6 +212,7 @@ private fun tvmOptions(
     profilesDirectory: Path,
     sink: TsaSolverProfileSink,
     methodTimeout: Duration,
+    configuration: TvmCvc5Configuration?,
 ): TvmOptions =
     TvmOptions(
         quietMode = true,
@@ -220,6 +224,7 @@ private fun tvmOptions(
         ignoreLowPriorityStates = !workload.analyzeLowPriorityStates,
         solverFactory =
             TvmCvc5SolverFactory(
+                configuration = configuration,
                 profileOptions =
                     TvmSolverProfileOptions(
                         outputDirectory = profilesDirectory,
