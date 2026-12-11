@@ -35,6 +35,7 @@ tasks.register<JavaExec>("runTuningMvp") {
 
     classpath = mvpTestRuntimeClasspath
     mainClass.set("org.ton.tuning.mvp.TsaTuningMvpKt")
+    workingDir(rootProject.projectDir)
 
     listOf(
         "contract" to "tsa.mvp.contract",
@@ -46,6 +47,8 @@ tasks.register<JavaExec>("runTuningMvp") {
         "seed" to "tsa.mvp.seed",
         "targetKind" to "tsa.mvp.targetKind",
         "iterationLimit" to "tsa.mvp.iterationLimit",
+        "workerPython" to "tsa.mvp.workerPython",
+        "workerParameterSpace" to "tsa.mvp.workerParameterSpace",
         "maxRecursionDepth" to "tsa.mvp.maxRecursionDepth",
     ).forEach { (propertyName, systemKey) ->
         providers.gradleProperty(propertyName).orNull?.let { systemProperty(systemKey, it) }

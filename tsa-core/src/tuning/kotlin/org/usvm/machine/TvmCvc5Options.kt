@@ -51,6 +51,9 @@ class TvmCvc5Configuration internal constructor(
             require(options["ee-mode"] != "central" || options["theoryof-mode"] != "term") {
                 "ee-mode=central combined with theoryof-mode=term can change UNSAT to SAT"
             }
+            require(options["assign-function-values"]?.let { it == "true" } != false) {
+                "TSA requires cvc5 function values for model evaluation"
+            }
             val reserved = options.keys.filter { it in RESERVED_OPTIONS }.sorted()
             require(reserved.isEmpty()) {
                 "A cvc5 configuration must not set evaluator- or KSMT-controlled options: $reserved"

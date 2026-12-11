@@ -57,12 +57,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ksmt-ml/ksmt
-          ref: cbae6be5aa5e8368ec9ba0d78f9c77e567e171df
+          ref: 7a245ee0cb3c92134641115b966397276a06bb1f
           path: ksmt
       - uses: actions/checkout@v4
         with:
           repository: ksmt-ml/ksmt-ml-tuner
-          ref: 7bda72edf4856d6284ff9808db576b71c1a61355
+          ref: f1ccafaf23d67f29fd93432beefa9be3f16bbfbc
           path: ksmt-ml-tuner
       - uses: actions/setup-java@v4
         with:

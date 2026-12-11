@@ -223,21 +223,42 @@ is the geometric mean of per-instance costs normalized by the baseline; below
 `1.0` is faster. An instance that timed out contributes a PAR10-like penalty, and
 a candidate with any wrong answer or unresolved instance is never selected.
 
-The harness deliberately uses the stub `Cvc5ParameterSpaceImpl` and only the TSA
-side of the loop: the production search host and a real parameter-space document
-belong to `ksmt-ml-tuner`.
+By default the harness exercises the TSA evaluator with the local
+`Cvc5ParameterSpaceImpl` fixture. To exercise the external search host,
+install the search dependencies in the adjacent ksmt-ml checkout
+(`make search-env`) and run from TSA:
+
+~~~bash
+ml="$(cd ../ksmt-ml && pwd)"
+work="$(mktemp -d)"
+PYTHONPATH="$ml/src" "$ml/.venv/bin/python" -m ksmt_ml.parameter_space tsa-live \
+  --parameter-space "$ml/configs/cvc5-regular-bv-parameter-space-v0.json" \
+  --output "$work/tsa-live-space.json"
+PYTHONPATH="$ml/src" ../ksmt/gradlew -p . -PuseLocalTuningContracts=true \
+  :tsa-tuning:runTuningMvp \
+  -Pcontract=tsa-test/src/test/resources/demo/boc/integer-underflow.boc \
+  -PworkDir="$work/run" \
+  -PworkerPython="$ml/.venv/bin/python" \
+  -PworkerParameterSpace="$work/tsa-live-space.json" \
+  -Pcandidates=8 -PmethodTimeoutSeconds=20 -PtrialTimeoutSeconds=15
+~~~
+
+Use the ksmt-ml checkout that contains `ksmt_ml.worker`. The smoke measures
+one whole workload per trial across the replayable profiles of the selected
+backend role. It runs Random Search, ES, and SMAC, then starts a fresh JVM
+with each accepted patch and checks its solver-recorded options.
+Each strategy writes its configuration and fresh profiles to the work directory.
+The live parameter space leaves `assign-function-values` at the solver
+default because TSA reads function values when evaluating a model.
 
 ## Known limitations
 
 - **Replay measures solver sessions.** End-to-end performance requires running
   the full analyzer with the approved configuration and with cvc5 defaults,
   then comparing elapsed time and analysis findings.
-- **The MVP harness uses a smoke parameter space.** Full-analysis callers
-  supply an approved `Cvc5ParameterSpace` that validates option domains and
-  interactions. A deployable loader for the provider document remains open.
-- **The ML-side providers are not implemented yet.** `ksmt-ml-tuner` contains the inference pipeline
-  and deterministic stubs; it has no `Cvc5ConfigurationSearch` implementation, no ONNX adapter, and
-  no search worker, and `ksmt-ml` publishes neither artifact on this branch.
+- **External search is serial.** The initial host supports one whole-workload
+  instance and one repetition, with a finite trial and wall-time budget.
+  Checkpoint and resume support remains open.
 - **No production command authors `workload.json`.** The descriptor is a curated artifact: copy
   [`examples/workload.json`](examples/workload.json) and edit it.
 - **`tact` sources are not described by the workload schema yet**, because they need a compiled Tact
